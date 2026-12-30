@@ -37,7 +37,7 @@ export class ReceiveFileOps {
       // 系统已预建空文件（返回 uri 带写授权），将沙箱文件内容拷贝过去
       const targetUri: string = uris[0];
       try {
-        fs.copyFileSync(sandboxPath, targetUri);
+        await fs.copyFile(sandboxPath, targetUri);
         console.info('ReceiveFileOps: saved to ' + targetUri);
         return targetUri;
       } catch (copyErr) {

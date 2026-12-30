@@ -118,7 +118,10 @@ export class TransferEngine {
       // ============================================================
       // 4. 打开文件并分块发送
       // ============================================================
-      fileHandle = fs.openSync(fileInfo.uri, fs.OpenMode.READ_ONLY);
+      fileHandle = await fs.open(fileInfo.uri, fs.OpenMode.READ_ONLY);
+      if (this.isAborted) {
+        throw new Error('TransferEngine: transfer aborted by user');
+      }
       const fd: number = fileHandle.fd;
       const totalSize: number = fileInfo.size;
       let totalSent: number = 0;
@@ -137,10 +140,13 @@ export class TransferEngine {
         const chunkBuffer: ArrayBuffer = new ArrayBuffer(chunkSize);
 
         // 从文件读取一个分块
-        const bytesRead: number = fs.readSync(fd, chunkBuffer, {
+        const bytesRead: number = await fs.read(fd, chunkBuffer, {
           offset: totalSent,
           length: chunkSize,
         });
+        if (this.isAborted) {
+          throw new Error('TransferEngine: transfer aborted by user');
+        }
 
         if (bytesRead <= 0) {
           // 读取到文件末尾（理论上不应在 totalSent < totalSize 时发生）
@@ -185,7 +191,7 @@ export class TransferEngine {
       // 4a. 关闭文件句柄
       if (fileHandle !== null) {
         try {
-          fs.closeSync(fileHandle);
+          await fs.close(fileHandle);
           console.info('TransferEngine: file handle closed');
         } catch (closeFileError) {
           console.error('TransferEngine: failed to close file, error=' +
